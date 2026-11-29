@@ -490,6 +490,10 @@ body.resting main{padding-bottom:170px}
 .h-seg-ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9px;background:var(--teal);transform:translateX(calc(var(--i, 0) * 100%));transition:transform .22s cubic-bezier(.3,.8,.3,1)}
 .pl-total{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:16px 0 0}.pl-total b{font:700 44px 'Chakra Petch';line-height:1}.pl-total span{color:var(--mute);font-size:14px}
 .pl-svg{width:100%;display:block;margin-top:4px}.pl-sum{text-align:center;margin:2px 0 12px;font-size:14px;min-height:40px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 4px}
+.wel-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.wel-card{background:var(--panel2);border:2px solid var(--line);border-radius:16px;padding:10px 6px 10px;color:var(--text);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:border-color .15s,transform .15s}
+.wel-card.on{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--panel2));transform:translateY(-2px)}.wel-card b{font:700 16px 'Chakra Petch';letter-spacing:.04em}
+.wel-fig{width:100%;aspect-ratio:200/230;overflow:hidden}.wel-fig svg.body{width:200%;max-width:none;margin-left:-4%}
 .pl-load,.pl-load *{touch-action:none;-webkit-user-select:none;user-select:none}
 .pl-discs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .pl-disc{aspect-ratio:1;border-radius:50%;border:0;padding:0;background:radial-gradient(circle,var(--c) 0 54%,var(--e) 55% 59%,var(--c) 60% 100%);color:var(--t);font:800 15px 'Chakra Petch';cursor:pointer;box-shadow:inset 0 0 0 3px #0003,0 3px 8px #0006;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
@@ -598,12 +602,12 @@ body.resting main{padding-bottom:170px}
 <div id="toast"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
-<script src="exercises.js?v=2026.11.27.1"></script>
+<script src="exercises.js?v=2026.11.29.1"></script>
 <script>
 /* ============ VERSION ============
    Bump APP_VERSION and version.json together on every release. The app checks version.json
    (bypassing the cache) on launch and whenever it comes back to the foreground, and offers to reload. */
-const APP_VERSION = '2026.11.27.1';
+const APP_VERSION = '2026.11.29.1';
 /* ============ CONFIG ============
    Paste your Firebase web config here to turn on cross-device sync (same setup as The Archive).
    Set it to null to keep everything on this device only. */
@@ -5170,6 +5174,9 @@ const ACT = {
   tab: d => { ui.tab = d.tab; closeSheet(); render(); scEl().scrollTop = 0; },
   closeSheet,
   settings: openSettings,
+  welFig: d => { ui.wFig = d.v; const nm = $('#welName') ? $('#welName').value : ''; openWelcome(); if ($('#welName')) $('#welName').value = nm; },
+  welGo: () => { if (!ui.wFig) return; state.profile.fig = ui.wFig; const nm = ($('#welName').value || '').trim(); if (nm) state.profile.name = nm.slice(0, 24);
+    save(); publishStats(true); closeSheet(); render(); toast(`Let's get to work${nm ? ', ' + nm : ''} 💪`); },
   setFig: d => { state.profile.fig = d.v; save(); publishStats(true); render();
     if (d.from === 'armory'){ const y = $('#sheet').scrollTop; openArmory(); $('#sheet').scrollTop = y; } else openSettings(); },
   muscle: d => muscleInfo(d.m),
@@ -5624,6 +5631,15 @@ if (state.active) ui.tab = 'train';
 try { if (claimSeason().length) saveLocal(); } catch(e){}
 try { if (claimPlates().length) saveLocal(); } catch(e){}
 render();
+// First open: pick a body model (asked once; existing players who never picked see it once too)
+function openWelcome(){
+  const pick = ui.wFig || state.profile.fig || '', col = () => '#4fd1c5';
+  openSheet(`<div class="wel"><h2 style="margin:0">Welcome to Gymdom</h2><small class="mute">Pick your character. You can change it any time in the Armory or Settings.</small>
+    <div class="wel-pick">${[['m', 'Male'], ['f', 'Female']].map(([k, n]) => `<button class="wel-card${pick === k ? ' on' : ''}" data-act="welFig" data-v="${k}"><div class="wel-fig">${bodySVG(col, {labels:false, fig:k})}</div><b>${n}</b></button>`).join('')}</div>
+    <label class="lbl">Display name <span class="mute">(optional)</span></label><input id="welName" value="${esc(state.profile.name || '')}" placeholder="What friends will see" maxlength="24">
+    <button class="btn gold block" style="margin-top:14px" data-act="welGo"${pick ? '' : ' disabled'}>Let's go</button></div>`);
+}
+if (!state.profile.fig && !state.profile.figAsked){ state.profile.figAsked = 1; saveLocal(); setTimeout(openWelcome, 300); }
 initSync();
 setTimeout(backfillNutrition, 2500);
 setTimeout(() => { if (FIREBASE_CONFIG) syncFollowers().catch(() => {}); }, 4000);
