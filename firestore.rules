@@ -1,0 +1,33 @@
+rules_version = '2';
+// Gymdom security rules: paste into Firebase console → Firestore Database → Rules → Publish
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // Each person's saved data (workouts, food, gear…): only that account can read or write it
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Public profiles (leaderboard, friends) and crews
+    match /gymdom_players/{id} {
+      allow read: if signedIn();
+      // crews: any signed-in player can create/join/leave/update
+      allow create, update: if signedIn() && id.matches('crew_.*');
+      // your own profile: create it, update it, or claim an old one from before accounts
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && (
+        resource.data.get('uid', null) == request.auth.uid
+        || (resource.data.get('uid', null) == null && request.resource.data.uid == request.auth.uid)
+        // other players may only add/remove themselves as a follower
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['followers'])
+      );
+      allow delete: if signedIn() && resource.data.get('uid', null) == request.auth.uid;
+    }
+
+    // everything else (including the old sync-code copies) is closed
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

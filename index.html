@@ -490,6 +490,13 @@ body.resting main{padding-bottom:170px}
 .h-seg-ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9px;background:var(--teal);transform:translateX(calc(var(--i, 0) * 100%));transition:transform .22s cubic-bezier(.3,.8,.3,1)}
 .pl-total{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:16px 0 0}.pl-total b{font:700 44px 'Chakra Petch';line-height:1}.pl-total span{color:var(--mute);font-size:14px}
 .pl-svg{width:100%;display:block;margin-top:4px}.pl-sum{text-align:center;margin:2px 0 12px;font-size:14px;min-height:40px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 4px}
+#authGate{position:fixed;inset:0;z-index:90;background:radial-gradient(ellipse at 50% 0%,#1f1b33,var(--bg) 70%);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:calc(48px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+body.gated{overflow:hidden}
+.au-box{width:100%;max-width:400px;text-align:center}.au-box form{text-align:left;margin-top:18px}.au-box h1{font:800 26px 'Chakra Petch';letter-spacing:.32em;margin:10px 0 6px}.au-box p{font-size:14px;margin:0 auto;max-width:320px}
+.au-logo{width:64px;height:64px;margin:0 auto;border-radius:18px;display:grid;place-items:center;font:800 30px 'Chakra Petch';color:#1b1400;background:linear-gradient(135deg,#f2c94c,#4fd1c5);box-shadow:0 8px 30px #4fd1c544}
+.au-seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}.au-seg button{flex:1;border:0;background:none;color:var(--mute);font:600 14px Inter;padding:10px;border-radius:9px;cursor:pointer}.au-seg button.on{background:var(--teal);color:#06231f}
+.au-err{color:#f2667a;font-size:14px;margin:12px 0 0}.au-note{display:block;margin-top:12px;font-size:12px;line-height:1.4}
+.acct-card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px}.acct-card b{display:block;font-size:16px}.acct-card small{font-size:12px}
 .wel-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .wel-card{background:var(--panel2);border:2px solid var(--line);border-radius:16px;padding:10px 6px 10px;color:var(--text);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:border-color .15s,transform .15s}
 .wel-card.on{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--panel2));transform:translateY(-2px)}.wel-card b{font:700 16px 'Chakra Petch';letter-spacing:.04em}
@@ -602,12 +609,12 @@ body.resting main{padding-bottom:170px}
 <div id="toast"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
-<script src="exercises.js?v=2026.11.29.1"></script>
+<script src="exercises.js?v=2026.11.30.1"></script>
 <script>
 /* ============ VERSION ============
    Bump APP_VERSION and version.json together on every release. The app checks version.json
    (bypassing the cache) on launch and whenever it comes back to the foreground, and offers to reload. */
-const APP_VERSION = '2026.11.29.1';
+const APP_VERSION = '2026.11.30.1';
 /* ============ CONFIG ============
    Paste your Firebase web config here to turn on cross-device sync (same setup as The Archive).
    Set it to null to keep everything on this device only. */
@@ -3099,13 +3106,14 @@ async function ensureFirebase(){
   if (!window.firebase){
     await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
     await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+    await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
   }
   if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
   return firebase.firestore();
 }
 function myStats(){
   const total = sumObj(muscleTotals()) + state.bonusXP;
-  return {name: state.profile.name || 'Lifter', title: myTitle(playerLvl(total)), level: playerLvl(total), xp: Math.round(total), streak: weekStreak(),
+  return {uid: state.profile.uid || null, username: state.profile.username || '', name: state.profile.name || state.profile.username || 'Lifter', title: myTitle(playerLvl(total)), level: playerLvl(total), xp: Math.round(total), streak: weekStreak(),
     week: state.workouts.filter(w => w.date > Date.now() - 7 * DAY).length, workouts: state.workouts.length,
     trophies: Object.keys(state.achievements).length, lifted: Math.round(liftVolume()), updatedAt: Date.now(),
     // muscle map + gear so friends can see your figure
@@ -4686,7 +4694,7 @@ document.addEventListener('mousemove', e => { if (wd) wdMove(e.clientX, e.client
 document.addEventListener('mouseup', wdUp);
 /* ============ UI HELPERS ============ */
 function openSheet(html){ $('#sheet').classList.remove('exf'); $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); $('#sheet').scrollTop = 0; }
-function closeSheet(){ if (ui.mealEdit != null && !document.querySelector('#sheet .meal-ed')){ stopScan(); return openMealEdit(); }
+function closeSheet(){ if (ui.sheetLock) return; if (ui.mealEdit != null && !document.querySelector('#sheet .meal-ed')){ stopScan(); return openMealEdit(); }
   ui.mealEdit = null; $('#sheetWrap').classList.remove('open'); ui.pick = null; stopScan();
   if (ui.exf){ ui.exf = null; clearInterval(ui.exfT); $('#sheet').classList.remove('exf'); if (ui.tab === 'train') render(); } }
 $('#sheetWrap').addEventListener('click', e => { if (e.target.id === 'sheetWrap') closeSheet(); });
@@ -5135,26 +5143,116 @@ function loadScript(src){ return new Promise((res, rej) => { const s = document.
 async function initSync(preferRemote = false){
   if (fbUnsub) fbUnsub(); fbUnsub = null; fbRef = null;
   if (!FIREBASE_CONFIG){ syncStatus = 'Sync off — add your Firebase config at the top of index.html'; return; }
-  const code = (state.profile.syncCode || '').trim();
-  if (!code){ syncStatus = 'Enter a sync code to sync devices'; return; }
+  const me = window.firebase && firebase.auth && firebase.auth().currentUser;
+  if (!me){ syncStatus = 'Not signed in'; return; }
   try {
-    fbRef = (await ensureFirebase()).collection('gymdom').doc(code);
+    fbRef = (await ensureFirebase()).collection('users').doc(me.uid);
     syncStatus = 'Connecting…';
     fbUnsub = fbRef.onSnapshot(snap => {
       const d = snap.data();
       if (d && preferRemote){
         preferRemote = false;
-        state = migrate(JSON.parse(d.data)); state.profile.syncCode = code; saveLocal(); render(); toast('Synced from cloud'); setTimeout(backfillNutrition, 500);
+        state = keepIdentity(migrate(JSON.parse(d.data))); saveLocal(); render(); setTimeout(backfillNutrition, 500);
       }
       else if (!d || d.updatedAt < state.updatedAt) { preferRemote = false; pushRemote(); }
       else if (d.updatedAt > state.updatedAt){
         const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
-        state = migrate(JSON.parse(d.data)); saveLocal();
+        state = keepIdentity(migrate(JSON.parse(d.data))); saveLocal();
         if (!typing) render();
       }
-      syncStatus = 'Synced · code "' + code + '"';
+      syncStatus = 'Synced to your account';
     }, err => { syncStatus = 'Sync error: ' + err.message; });
   } catch(e){ syncStatus = 'Sync error: ' + (e.message || 'could not load Firebase'); }
+}
+/* ============ ACCOUNTS (Firebase Authentication, username + password) ============
+   Usernames are turned into a private sign-in address (name@users.gymdom.app) behind the scenes. */
+const UNAME_RE = /^[a-z0-9._]{3,20}$/, U_SUFFIX = '@users.gymdom.app', AUTH_HINT = 'gymdom_signed_in';
+const unameOf = u => ((u && u.email) || '').replace(U_SUFFIX, '');
+const hasData = st => !!(st && ((st.workouts || []).length || (st.splits || []).length || Object.keys(st.food || {}).length));
+// the signed-in account always wins for who this data belongs to
+function keepIdentity(st){ const u = window.firebase && firebase.auth && firebase.auth().currentUser; if (u){ st.profile.uid = u.uid; st.profile.username = unameOf(u); } return st; }
+function authGate(mode = ui.authMode || 'in', msg = '', busy = false){
+  ui.authMode = mode; let g = document.getElementById('authGate');
+  if (!g){ g = document.createElement('div'); g.id = 'authGate'; document.body.appendChild(g); }
+  const cr = mode === 'new', u = ($('#auUser') || {}).value || '';
+  g.innerHTML = `<div class="au-box"><div class="au-logo">G</div><h1>GYMDOM</h1><p class="mute">${cr ? 'Create your account. Your workouts, gear and progress are saved to it.' : 'Sign in to pick up where you left off.'}</p>
+    <form id="auForm" autocomplete="on">
+      <div class="seg au-seg"><button type="button" class="${cr ? '' : 'on'}" data-act="authMode" data-v="in">Sign in</button><button type="button" class="${cr ? 'on' : ''}" data-act="authMode" data-v="new">Create account</button></div>
+      <label class="lbl">Username</label><input id="auUser" name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" value="${esc(u)}" placeholder="e.g. msharpe">
+      <label class="lbl">Password</label><input id="auPass" name="password" type="password" autocomplete="${cr ? 'new-password' : 'current-password'}" placeholder="${cr ? 'At least 6 characters' : ''}">
+      ${cr ? '<label class="lbl">Confirm password</label><input id="auPass2" type="password" autocomplete="new-password">' : ''}
+      ${msg ? `<p class="au-err">${esc(msg)}</p>` : ''}
+      <button class="btn gold block" style="margin-top:16px" type="submit"${busy ? ' disabled' : ''}>${busy ? 'One sec…' : cr ? 'Create account' : 'Sign in'}</button>
+      ${cr ? '<small class="mute au-note">Usernames are 3–20 letters, numbers, dots or underscores. There\'s no email, so keep your password somewhere safe.</small>' : ''}
+    </form></div>`;
+  g.classList.add('open'); document.body.classList.add('gated');
+  $('#auForm').addEventListener('submit', e => { e.preventDefault(); authSubmit(); });
+}
+function hideGate(){ const g = document.getElementById('authGate'); if (g) g.remove(); document.body.classList.remove('gated'); }
+const AUTH_ERR = {'auth/email-already-in-use':'That username is taken.', 'auth/invalid-credential':'Wrong username or password.', 'auth/wrong-password':'Wrong username or password.',
+  'auth/user-not-found':'Wrong username or password.', 'auth/invalid-login-credentials':'Wrong username or password.', 'auth/weak-password':'Password needs at least 6 characters.',
+  'auth/network-request-failed':'No internet connection. Connect and try again.', 'auth/too-many-requests':'Too many tries. Wait a minute and try again.',
+  'auth/operation-not-allowed':'Accounts aren\'t switched on yet (Firebase Email/Password sign-in).', 'auth/requires-recent-login':'Sign in again first.'};
+const authMsg = e => AUTH_ERR[e && e.code] || (e && e.message) || 'Something went wrong.';
+async function authSubmit(){
+  const cr = ui.authMode === 'new', u = ($('#auUser').value || '').trim().toLowerCase(), pw = $('#auPass').value || '';
+  if (!UNAME_RE.test(u)) return authGate(ui.authMode, 'Usernames are 3–20 letters, numbers, dots or underscores.');
+  if (pw.length < 6) return authGate(ui.authMode, 'Password needs at least 6 characters.');
+  if (cr && pw !== ($('#auPass2').value || '')) return authGate('new', 'Passwords don\'t match.');
+  authGate(ui.authMode, '', true); $('#auUser').value = u;
+  try { await ensureFirebase(); const A = firebase.auth();
+    ui.authNew = cr;
+    if (cr) await A.createUserWithEmailAndPassword(u + U_SUFFIX, pw); else await A.signInWithEmailAndPassword(u + U_SUFFIX, pw);
+  } catch(e){ authGate(ui.authMode, authMsg(e)); const f = $('#auUser'); if (f) f.value = u; }
+}
+// Two-button question that can't be dismissed (used when a phone's data and an account's data differ)
+function choiceBox(msg, sub, a, b){
+  return new Promise(res => { openSheet(`<h3 style="margin:0 0 6px">${esc(msg)}</h3><small class="mute">${esc(sub)}</small>
+    <div class="col gap" style="margin-top:16px"><button class="btn gold block" id="chA">${esc(a)}</button><button class="btn ghost block" id="chB" style="margin-top:8px">${esc(b)}</button></div>`);
+    ui.sheetLock = true; $('#chA').onclick = () => { ui.sheetLock = false; closeSheet(); res('a'); }; $('#chB').onclick = () => { ui.sheetLock = false; closeSheet(); res('b'); }; });
+}
+// Signed in: tie this phone's data to the account
+async function attachAccount(user){
+  const uname = unameOf(user), db = await ensureFirebase(), ref = db.collection('users').doc(user.uid);
+  let snap = null; try { snap = await ref.get(); } catch(e){ toast('Could not reach your account — using this phone for now'); }
+  const remote = snap && snap.exists && snap.data().data ? migrate(JSON.parse(snap.data().data)) : null;
+  if (remote){
+    if (state.profile.uid === user.uid){ if ((remote.updatedAt || 0) > (state.updatedAt || 0)) state = remote; }
+    else if (!state.profile.uid && hasData(state) && hasData(remote) && JSON.stringify(state.workouts) !== JSON.stringify(remote.workouts)){
+      const c = await choiceBox('Which data do you want to keep?', `This phone has workouts that aren't in @${uname}. Pick one. The other is replaced.`, `Keep my account (${remote.workouts.length} workout${remote.workouts.length === 1 ? '' : 's'})`, `Keep this phone (${state.workouts.length} workout${state.workouts.length === 1 ? '' : 's'})`);
+      if (c === 'a') state = remote; else state.profile.playerId = remote.profile.playerId || state.profile.playerId;   // keep the account's friend code
+    } else state = remote;
+  } else if (state.profile.uid && state.profile.uid !== user.uid) state = migrate(null);   // another account's data was on this phone
+  state.profile.uid = user.uid; state.profile.username = uname;
+  if (!state.profile.name) state.profile.name = uname;
+  state.updatedAt = Date.now(); saveLocal();
+  try { await ref.set({data:JSON.stringify(state), updatedAt:state.updatedAt}); } catch(e){}
+  try { localStorage.setItem(AUTH_HINT, '1'); } catch(e){}
+  render(); initSync(); publishStats(true); setTimeout(backfillNutrition, 800);
+  if (ui.authNew) toast(`Welcome, @${uname} 💪`); ui.authNew = false;
+  if (!state.profile.fig && !state.profile.figAsked){ state.profile.figAsked = 1; saveLocal(); setTimeout(openWelcome, 300); }
+}
+async function startAuth(){
+  if (!FIREBASE_CONFIG) return;
+  let hinted = false; try { hinted = !!localStorage.getItem(AUTH_HINT); } catch(e){}
+  if (!hinted) authGate('in');
+  try { await ensureFirebase(); }
+  catch(e){ if (!hinted) authGate('in', 'No internet connection. Connect to sign in.'); else setTimeout(startAuth, 15000); return; }
+  firebase.auth().onAuthStateChanged(user => {
+    if (!user){ try { localStorage.removeItem(AUTH_HINT); } catch(e){} if (fbUnsub) fbUnsub(); fbUnsub = null; fbRef = null; authGate(ui.authMode || 'in'); return; }
+    hideGate(); attachAccount(user).catch(e => toast('Account error: ' + authMsg(e)));
+  });
+}
+function wipeLocal(){ if (fbUnsub) fbUnsub(); fbUnsub = null; fbRef = null; state = migrate(null); saveLocal(); try { localStorage.removeItem(AUTH_HINT); } catch(e){} render(); }
+async function reauth(pw){ const u = firebase.auth().currentUser; await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pw)); return u; }
+function openAcct(kind, msg = ''){
+  const del = kind === 'delete';
+  openSheet(`<div class="row between"><h3 style="margin:0">${del ? 'Delete account' : 'Change password'}</h3><button class="icon-btn" data-act="settings">‹</button></div>
+    ${del ? `<p class="mute" style="font-size:14px">This permanently deletes @${esc(state.profile.username)}: every workout, meal, piece of gear and your spot on the leaderboard. It can't be undone.</p>` : ''}
+    <label class="lbl">${del ? 'Password' : 'Current password'}</label><input id="acP1" type="password" autocomplete="current-password">
+    ${del ? '' : '<label class="lbl">New password</label><input id="acP2" type="password" autocomplete="new-password" placeholder="At least 6 characters"><label class="lbl">Confirm new password</label><input id="acP3" type="password" autocomplete="new-password">'}
+    ${msg ? `<p class="au-err">${esc(msg)}</p>` : ''}
+    <button class="btn ${del ? 'danger' : 'gold'} block" style="margin-top:16px" data-act="${del ? 'acctDeleteGo' : 'acctPassGo'}">${del ? 'Delete my account forever' : 'Change password'}</button>`);
 }
 function pushRemote(){ if (fbRef) fbRef.set({data:JSON.stringify(state), updatedAt:state.updatedAt}).catch(e => syncStatus = 'Sync error: ' + e.message); }
 function openSettings(){
@@ -5162,10 +5260,12 @@ function openSettings(){
     <label class="lbl">Display name</label><input id="sName" value="${esc(state.profile.name)}" placeholder="M">
     <label class="lbl">Body model</label><div class="chips">${[['m', 'Male'], ['f', 'Female']].map(([k, n]) => `<button class="chip${(state.profile.fig || 'm') === k ? ' on' : ''}" data-act="setFig" data-v="${k}" data-from="settings">${n}</button>`).join('')}</div>
     <label class="lbl">Bodyweight (lb) — used for bodyweight-move XP</label><input id="sBw" type="number" inputmode="decimal" value="${esc(state.profile.bw)}">
-    <label class="lbl">Sync code</label><input id="sCode" value="${esc(state.profile.syncCode)}" placeholder="Same code on every device"><small class="mute">${esc(syncStatus)}</small>
     <button class="btn block" style="margin-top:14px" data-act="saveSettings">Save</button>
+    <label class="lbl">Account</label><div class="acct-card"><div><b>@${esc(state.profile.username || '')}</b><small class="mute">${esc(syncStatus)}</small></div>
+      <div class="row gap" style="margin-top:10px"><button class="btn ghost sm" style="flex:1" data-act="acctPass">Change password</button><button class="btn ghost sm" style="flex:1" data-act="acctOut">Sign out</button></div></div>
     <label class="lbl">Backup</label><div class="row gap"><button class="btn ghost" style="flex:1" data-act="exportData">Export</button><button class="btn ghost" style="flex:1" data-act="importData">Import</button></div>
     <button class="btn danger block" style="margin-top:18px" data-act="resetAll">Reset all data</button>
+    <button class="btn ghost block" style="margin-top:8px;color:#f2667a" data-act="acctDelete">Delete account</button>
     <p class="mute" style="font-size:11px;text-align:center;margin:14px 0 0">Version ${APP_VERSION}</p>`);
 }
 
@@ -5540,13 +5640,29 @@ const ACT = {
   closeLvlUp: () => { const d = document.getElementById('lvlUp'); if (d){ d.classList.add('out'); setTimeout(() => d.remove(), 300); } },
   openLoot: (d, b) => { if (b.classList.contains('opening') || b.classList.contains('open')) return; b.classList.add('opening'); if (navigator.vibrate) navigator.vibrate([20, 40, 20, 40, 20]);
     setTimeout(() => { b.classList.remove('opening'); b.classList.add('open'); if (navigator.vibrate) navigator.vibrate(80); }, 900); },
-  saveSettings: () => { const p = state.profile, oldCode = p.syncCode;
-    p.name = $('#sName').value.trim(); p.bw = +$('#sBw').value || 180; p.syncCode = $('#sCode').value.trim();
-    save(); closeSheet(); render(); toast('Saved'); publishStats(true); if (p.syncCode !== oldCode) initSync(true); },
+  saveSettings: () => { const p = state.profile;
+    p.name = $('#sName').value.trim(); p.bw = +$('#sBw').value || 180;
+    save(); closeSheet(); render(); toast('Saved'); publishStats(true); },
+  authMode: d => authGate(d.v),
+  acctPass: () => openAcct('pass'),
+  acctDelete: () => openAcct('delete'),
+  acctOut: async () => { if (!await confirmBox(`Sign out of @${state.profile.username}? Your data stays safe in your account.`, 'Sign out')) return;
+    try { if (fbRef) await fbRef.set({data:JSON.stringify(state), updatedAt:state.updatedAt}); } catch(e){}
+    wipeLocal(); try { await firebase.auth().signOut(); } catch(e){ authGate('in'); } },
+  acctPassGo: async () => { const a = $('#acP1').value, b = $('#acP2').value, c = $('#acP3').value;
+    if (b.length < 6) return openAcct('pass', 'New password needs at least 6 characters.'); if (b !== c) return openAcct('pass', 'New passwords don\'t match.');
+    try { const u = await reauth(a); await u.updatePassword(b); closeSheet(); toast('Password changed'); } catch(e){ openAcct('pass', authMsg(e)); } },
+  acctDeleteGo: async () => { const pw = $('#acP1').value;
+    try { const u = await reauth(pw), db = await ensureFirebase();
+      try { if (state.crew) await (await crewDoc(state.crew.id)).set({members:FV().arrayRemove(state.profile.playerId)}, {merge:true}); } catch(e){}
+      try { await db.collection('gymdom_players').doc(state.profile.playerId).delete(); } catch(e){}
+      await db.collection('users').doc(u.uid).delete();
+      await u.delete(); closeSheet(); wipeLocal(); toast('Account deleted');
+    } catch(e){ openAcct('delete', authMsg(e)); } },
   exportData: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], {type:'application/json'}));
     a.download = 'gymdom-backup-' + new Date().toISOString().slice(0,10) + '.json'; a.click(); },
   importData: () => $('#importFile').click(),
-  resetAll: async () => { if (await confirmBox('Erase all workouts, splits and XP on this device?', 'Erase')){ const code = state.profile.syncCode; state = migrate(null); state.profile.syncCode = code; save(); render(); } }
+  resetAll: async () => { if (await confirmBox('Erase all workouts, splits and XP? This clears your account\'s data too.', 'Erase')){ const keep = {uid:state.profile.uid, username:state.profile.username, playerId:state.profile.playerId, name:state.profile.name, fig:state.profile.fig, figAsked:1}; state = migrate(null); Object.assign(state.profile, keep); save(); render(); } }
 };
 // Feel like an app: no pinch-zoom and no double-tap zoom (iOS Safari ignores user-scalable=no on its own)
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
@@ -5583,7 +5699,7 @@ document.addEventListener('change', e => { const t = e.target;
   if (t.id === 'plStart' && ui.pl){ const v = +t.value; if (t.value !== '' && v >= 0){ ui.pl.start = v; plRemember(); renderPlates(); } return; } if (t.id === 'scanFile' && t.files[0]) scanPhoto(t.files[0]); else if ((t.id === 'labelFile' || t.id === 'labelFile2') && t.files[0]) readLabel(t.files[0]); else if (t.id === 'amtU' && ui.amt){ ui.amt.unit = t.value; amtPreview(); } });
 $('#importFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const s = migrate(JSON.parse(await f.text())); const code = state.profile.syncCode; state = s; state.profile.syncCode = state.profile.syncCode || code; save(); closeSheet(); render(); toast('Backup imported'); }
+  try { const s = migrate(JSON.parse(await f.text())); s.profile.uid = state.profile.uid; s.profile.username = state.profile.username; s.profile.playerId = state.profile.playerId; state = s; save(); closeSheet(); render(); toast('Backup imported'); }
   catch(err){ toast('That file isn\'t a Gymdom backup'); }
   e.target.value = '';
 });
@@ -5639,8 +5755,8 @@ function openWelcome(){
     <label class="lbl">Display name <span class="mute">(optional)</span></label><input id="welName" value="${esc(state.profile.name || '')}" placeholder="What friends will see" maxlength="24">
     <button class="btn gold block" style="margin-top:14px" data-act="welGo"${pick ? '' : ' disabled'}>Let's go</button></div>`);
 }
-if (!state.profile.fig && !state.profile.figAsked){ state.profile.figAsked = 1; saveLocal(); setTimeout(openWelcome, 300); }
-initSync();
+if (!FIREBASE_CONFIG && !state.profile.fig && !state.profile.figAsked){ state.profile.figAsked = 1; saveLocal(); setTimeout(openWelcome, 300); }
+startAuth();
 setTimeout(backfillNutrition, 2500);
 setTimeout(() => { if (FIREBASE_CONFIG) syncFollowers().catch(() => {}); }, 4000);
 async function checkForUpdate(){
