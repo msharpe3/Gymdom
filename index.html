@@ -609,12 +609,12 @@ body.gated{overflow:hidden}
 <div id="toast"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
-<script src="exercises.js?v=2026.11.30.1"></script>
+<script src="exercises.js?v=2026.11.30.2"></script>
 <script>
 /* ============ VERSION ============
    Bump APP_VERSION and version.json together on every release. The app checks version.json
    (bypassing the cache) on launch and whenever it comes back to the foreground, and offers to reload. */
-const APP_VERSION = '2026.11.30.1';
+const APP_VERSION = '2026.11.30.2';
 /* ============ CONFIG ============
    Paste your Firebase web config here to turn on cross-device sync (same setup as The Archive).
    Set it to null to keep everything on this device only. */
@@ -3114,7 +3114,7 @@ async function ensureFirebase(){
 function myStats(){
   const total = sumObj(muscleTotals()) + state.bonusXP;
   return {uid: state.profile.uid || null, username: state.profile.username || '', name: state.profile.name || state.profile.username || 'Lifter', title: myTitle(playerLvl(total)), level: playerLvl(total), xp: Math.round(total), streak: weekStreak(),
-    week: state.workouts.filter(w => w.date > Date.now() - 7 * DAY).length, workouts: state.workouts.length,
+    week: state.workouts.filter(w => w.date >= weekKey(Date.now())).length, workouts: state.workouts.length,
     trophies: Object.keys(state.achievements).length, lifted: Math.round(liftVolume()), updatedAt: Date.now(),
     // muscle map + gear so friends can see your figure
     ml: Object.fromEntries(Object.entries(muscleTotals()).map(([m, x]) => [m, lvl(x)])), gear: equippedSkin(), fig: state.profile.fig || 'm', theme: state.cosmetics.theme || 'classic',
@@ -3166,10 +3166,12 @@ async function loadLeaderboard(){
   if (ui.tab === 'progress') render();
 }
 const lbLb = x => x >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : x >= 1e4 ? `${Math.round(x / 1e3)}k` : fmt(x);
-const LB_METRICS = [['level','Level', p => p.level, p => `Lv ${p.level}`], ['lifted','Total lifted', p => p.lifted || 0, p => p.lifted != null ? `${lbLb(p.lifted)} lb` : '—'], ['streak','Week streak', p => p.streak, p => `${p.streak} 🔥`], ['week','This week', p => p.week, p => `${p.week} workout${p.week === 1 ? '' : 's'}`], ['xp','Total XP', p => p.xp, p => `${fmt(p.xp)} XP`]];
+const LB_METRICS = [['level','Level', p => p.level, p => `Lv ${p.level}`], ['lifted','Total lifted', p => p.lifted || 0, p => p.lifted != null ? `${lbLb(p.lifted)} lb` : '—'], ['streak','Week streak', p => p.streak, p => `${p.streak} 🔥`], ['week','This week', p => weekOf(p), p => `${weekOf(p)} workout${weekOf(p) === 1 ? '' : 's'}`], ['xp','Total XP', p => p.xp, p => `${fmt(p.xp)} XP`]];
 /* ---- Gym crew: up to 8 friends share a weekly goal (3 workouts each). Hit it and everyone claims bonus XP. ----
    The crew lives in its own doc in the players collection ("crew_<code>") so it works under the same access rules. */
 const CREW_MAX = 8, CREW_PER = 3, CREW_XP = 400, CREW_EMBLEMS = ['🐺','🦍','🐻','🦁','🐉','⚡','🔥','🛡️','⚔️','💀','🦅','🦈'];
+// 'This week' = since Monday. A friend's published count only counts if it's from the current week.
+const weekOf = p => p.wk != null ? (p.wk === weekKey(Date.now()) ? (p.wkw ?? p.week ?? 0) : 0) : (p.week ?? 0);
 function weekNums(){ const wk = weekKey(Date.now()), ws = state.workouts.filter(w => w.date >= wk); return {wk, wkw:ws.length, wxp:Math.round(ws.reduce((a, w) => a + sumObj(w.xp), 0))}; }
 const crewDoc = async code => (await ensureFirebase()).collection('gymdom_players').doc('crew_' + code);
 const newCrewCode = () => Array.from({length:6}, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
@@ -3280,7 +3282,7 @@ function openPlayer(id){
     <div class="pp-head" style="--acc:${acc}"><div class="lvl-badge"><small>LV</small><b>${p.level ?? 0}</b></div><div><span class="title-tag">${esc(p.title || '')}</span><small class="mute" style="display:block;margin-top:4px">${fmt(p.xp || 0)} XP${p.gearCount != null ? ` · ${p.gearCount} gear collected` : ''}</small></div></div>
     ${ml ? `<div class="pp-map cz-wrap">${bodySVG(m => rankOf(ml[m] || 0)[2], {labels:true, skin:Object.keys(gear).length ? gear : null, fig:pfig})}<button class="cz-open" data-act="charZoom" data-v="${esc(id)}" aria-label="Zoom in on character">⤢</button></div>`
       : `<div class="card empty" style="margin:12px 0"><p class="mute" style="margin:0">${esc(p.name)}'s muscle map will show up here once they open the latest version of Gymdom.</p></div>`}
-    <div class="stats"><div class="stat"><b>${p.streak ?? 0}🔥</b><small>Week streak</small></div><div class="stat"><b>${p.week ?? 0}</b><small>This week</small></div><div class="stat"><b>${p.workouts ?? 0}</b><small>Workouts</small></div></div>
+    <div class="stats"><div class="stat"><b>${p.streak ?? 0}🔥</b><small>Week streak</small></div><div class="stat"><b>${weekOf(p)}</b><small>This week</small></div><div class="stat"><b>${p.workouts ?? 0}</b><small>Workouts</small></div></div>
     <div class="stats s4" style="margin-top:8px"><div class="stat"><b>${p.lifted != null ? lbLb(p.lifted) : '—'}</b><small>Lb lifted</small></div><div class="stat"><b>${p.trophies ?? 0}</b><small>Trophies</small></div><div class="stat"><b>${p.habits ?? '—'}</b><small>Habits done</small></div><div class="stat"><b>${p.hstreak != null ? p.hstreak + '🌱' : '—'}</b><small>Habit streak</small></div></div>
     ${gearNames.length ? `<label class="lbl">Wearing</label><div class="chips wrap">${gearNames.map(([sl, n]) => `<span class="chip pp-gear"><small>${esc(sl)}</small> ${esc(n)}</span>`).join('')}</div>` : ''}
     ${ml ? `<label class="lbl">Muscle ranks${isMe || !mm ? '' : ' <small class="mute" style="text-transform:none;letter-spacing:0">· you vs them</small>'}</label>
