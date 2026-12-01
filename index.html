@@ -609,12 +609,12 @@ body.gated{overflow:hidden}
 <div id="toast"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
-<script src="exercises.js?v=2026.11.30.2"></script>
+<script src="exercises.js?v=2026.12.01.1"></script>
 <script>
 /* ============ VERSION ============
    Bump APP_VERSION and version.json together on every release. The app checks version.json
    (bypassing the cache) on launch and whenever it comes back to the foreground, and offers to reload. */
-const APP_VERSION = '2026.11.30.2';
+const APP_VERSION = '2026.12.01.1';
 /* ============ CONFIG ============
    Paste your Firebase web config here to turn on cross-device sync (same setup as The Archive).
    Set it to null to keep everything on this device only. */
@@ -1577,6 +1577,13 @@ function exStats(id){
   return {count, best, pts};
 }
 const dstr = ts => new Date(ts).toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
+// Time of day a workout ran: "6:12 – 7:20 PM" (start = finish − duration), or just the finish time for very short/old entries
+function wTime(w){
+  const t = ts => new Date(ts).toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'}), end = t(w.date);
+  if (!w.dur || w.dur < 60e3 || w.dur > 6 * 36e5) return end;
+  const st = t(w.date - w.dur), ap = x => (x.match(/\s?([AP]M)$/i) || [])[1];
+  return ap(st) && ap(st) === ap(end) ? `${st.replace(/\s?[AP]M$/i, '')}–${end}` : `${st}–${end}`;
+}
 
 /* ============ FEATURES: PRs, hints, decay, quests, achievements, plates, bodyweight ============ */
 const DAY = 864e5;
@@ -4771,7 +4778,7 @@ function renderProgress(){
   const show = [...got, ...ACH.filter(a => !state.achievements[a[0]])].slice(0, 6);
   h += `<div class="card" data-act="trophies" style="cursor:pointer"><div class="row between"><h3 style="margin:0">Trophy Room</h3><small class="mute">${got.length}/${ACH.length} ▸</small></div>
     <div class="trow">${show.map(a => `<span class="${state.achievements[a[0]] ? '' : 'locked'}">${a[1]}</span>`).join('')}</div></div>`;
-  if (state.workouts.length) h += `<div class="card"><h3>Recent Workouts</h3>${state.workouts.slice(0,6).map(w => `<div class="wrow" data-act="viewWorkout" data-id="${w.id}"><div><b>${esc(w.name)}</b>${w.prs && w.prs.length ? ' 🏆' : ''}<br><small class="mute">${dstr(w.date)} · ${w.entries.reduce((a,e)=>a+e.sets.length,0)} sets</small></div><span class="xp">+${fmt(sumObj(w.xp))} XP</span></div>`).join('')}</div>`;
+  if (state.workouts.length) h += `<div class="card"><h3>Recent Workouts</h3>${state.workouts.slice(0,6).map(w => `<div class="wrow" data-act="viewWorkout" data-id="${w.id}"><div><b>${esc(w.name)}</b>${w.prs && w.prs.length ? ' 🏆' : ''}<br><small class="mute">${dstr(w.date)} · ${wTime(w)} · ${w.entries.reduce((a,e)=>a+e.sets.length,0)} sets</small></div><span class="xp">+${fmt(sumObj(w.xp))} XP</span></div>`).join('')}</div>`;
   if (!state.workouts.length) h += `<div class="card empty"><p class="mute" style="margin:0">Finish a workout to start filling this in.</p></div>`;
   return h;
 }
@@ -4882,7 +4889,7 @@ async function finishWorkout(){
 function viewWorkout(id){
   const w = state.workouts.find(x => x.id === id); if (!w) return;
   openSheet(`<div class="row between"><h3 style="margin:0">${esc(w.name)}</h3><button class="icon-btn" data-act="closeSheet">✕</button></div>
-    <small class="mute">${dstr(w.date)}${w.dur ? ' · ' + Math.round(w.dur/60000) + ' min' : ''} · <span class="xp">+${fmt(sumObj(w.xp))} XP</span></small>
+    <small class="mute">${dstr(w.date)} · ${wTime(w)}${w.dur ? ' · ' + Math.round(w.dur/60000) + ' min' : ''} · <span class="xp">+${fmt(sumObj(w.xp))} XP</span></small>
     ${w.entries.map(e => `<div class="prow" style="display:block"><b>${EX[e.ex]?.name || e.ex}</b><br><small class="mute">${e.sets.map(s => (EX[e.ex]?.bw && !s.w ? 'BW' : s.w) + '×' + s.r).join(' · ')}</small></div>`).join('')}
     <button class="btn danger block" style="margin-top:16px" data-act="delWorkout" data-id="${w.id}">Delete workout</button>`);
 }
