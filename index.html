@@ -350,7 +350,7 @@ svg.body .aura.flame,svg.body .aura.ghostfire{animation:flick .5s ease-in-out in
 .coach-card svg{width:30px;height:30px;flex:none;fill:none;stroke:var(--teal);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .coach-card span{flex:1;display:flex;flex-direction:column;gap:2px}.coach-card small{color:var(--mute);font-size:12px}.coach-card i{font-style:normal;font-size:22px;color:var(--mute)}
 .kick{font:700 10px 'Chakra Petch';letter-spacing:.2em;color:var(--teal)}
-.rot-card{margin-top:12px}.rot-in{margin-top:4px;padding-top:12px}.rot-card .rot-next{font:700 26px 'Chakra Petch';color:var(--c);line-height:1.1}
+.rot-card{margin:0 0 16px}.rot-in{margin-top:4px;padding-top:12px}.rot-card .rot-next{font:700 26px 'Chakra Petch';color:var(--c);line-height:1.1}
 .rot-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;text-align:center}
 .rot-cal .h{font:600 10px Inter;color:var(--mute);letter-spacing:.04em;padding-bottom:2px}
 .rot-cal .c{position:relative;height:40px;border-radius:8px;background:var(--panel2);display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 10px Inter;color:var(--mute);overflow:hidden;padding:0 2px;white-space:nowrap;border:1px solid transparent}
@@ -4809,7 +4809,7 @@ function renderTrain(){
   const a = state.active;
   if (ui.edit) return renderSplits();
   if (!a) return `<h2>Train</h2><button class="btn gold block" data-act="startEmpty" style="margin-bottom:12px">+ Start empty workout</button>
-    <button class="card coach-card" data-act="tab" data-tab="coach"><svg viewBox="0 0 24 24"><path d="M3 14a6 6 0 0 0 12 0v-2h6V8H9a6 6 0 0 0-6 6Z"/><circle cx="9" cy="14" r="2"/><path d="M5.5 9.5 3.5 6.5"/><circle cx="3" cy="5.5" r="1.2"/></svg><span><b>Coach</b><small>Build a split from your goal, schedule and equipment</small></span><i>›</i></button>` + renderSplits();
+    <button class="card coach-card" data-act="tab" data-tab="coach"><svg viewBox="0 0 24 24"><path d="M3 14a6 6 0 0 0 12 0v-2h6V8H9a6 6 0 0 0-6 6Z"/><circle cx="9" cy="14" r="2"/><path d="M5.5 9.5 3.5 6.5"/><circle cx="3" cy="5.5" r="1.2"/></svg><span><b>Coach</b><small>Build a split from your goal, schedule and equipment</small></span><i>›</i></button>` + (ui.edit ? '' : rotCard()) + renderSplits();
   const pz = !!a.paused;
   let h = `<div class="card live${pz ? ' paused' : ''}"><div class="row between" style="margin-bottom:10px">${pz ? '<span class="pz-tag">❚❚ PAUSED</span>' : '<span class="pulse">● LIVE</span>'}<span class="row gap" style="align-items:center">${pz ? '' : '<button class="btn ghost xs" data-act="restStart">⏱ Rest</button>'}<button class="btn ${pz ? 'gold' : 'ghost'} xs" data-act="pauseW">${pz ? '▶ Resume' : '❚❚ Pause'}</button><span id="elapsed">${mmss(workoutSecs(a))}</span></span></div><input id="wname" value="${esc(a.name)}" placeholder="Workout name"></div>`;
   h += bountyCard(true);
@@ -4910,7 +4910,7 @@ function renderSplits(){
   if (!state.splits.length) h += `<div class="card empty"><p class="mute">No saved splits yet.</p><button class="btn gold" data-act="tab" data-tab="coach">Let Coach build one</button></div>`;
   const many = state.splits.length > 1; h += '<div class="sp-list">';
   for (const s of state.splits) h += `<div class="card split-card"><div class="row between split-hd"><h3 style="margin:0">${many ? '<i class="sx-grip sday-grip">⋮⋮</i>' : ''}${esc(s.name)}</h3><div class="row gap">${s.days.length > 1 ? `<button class="icon-btn sm${rotSplit() === s ? ' rot-on' : ''}" data-act="rotSet" data-id="${s.id}" aria-label="Use as rotation">🔁</button>` : ''}<button class="btn ghost sm" data-act="editSplit" data-id="${s.id}">Edit</button><button class="icon-btn sm" data-act="delSplit" data-id="${s.id}">🗑</button></div></div>
-    ${s.days.map(d => `<div class="prow" data-act="startDay" data-s="${s.id}" data-d="${d.id}"><span><b>${esc(d.name)}</b><br><small class="mute">${d.items.map(it => EX[it.ex]?.name).join(' · ')}</small></span><span class="sr">START ▸</span></div>`).join('')}${rotSplit() === s ? rotCard(true) : ''}</div>`;
+    ${s.days.map(d => `<div class="prow" data-act="startDay" data-s="${s.id}" data-d="${d.id}"><span><b>${esc(d.name)}</b><br><small class="mute">${d.items.map(it => EX[it.ex]?.name).join(' · ')}</small></span><span class="sr">START ▸</span></div>`).join('')}</div>`;
   h += '</div>'; if (many) h += '<small class="mute h-hint">Hold a split\'s name to move it</small>';
   return h;
 }
