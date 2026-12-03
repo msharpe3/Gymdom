@@ -609,12 +609,12 @@ body.gated{overflow:hidden}
 <div id="toast"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
-<script src="exercises.js?v=2026.12.01.1"></script>
+<script src="exercises.js?v=2026.12.03.1"></script>
 <script>
 /* ============ VERSION ============
    Bump APP_VERSION and version.json together on every release. The app checks version.json
    (bypassing the cache) on launch and whenever it comes back to the foreground, and offers to reload. */
-const APP_VERSION = '2026.12.01.1';
+const APP_VERSION = '2026.12.03.1';
 /* ============ CONFIG ============
    Paste your Firebase web config here to turn on cross-device sync (same setup as The Archive).
    Set it to null to keep everything on this device only. */
@@ -1697,9 +1697,9 @@ function rotInfo(){
 }
 function rotCard(){
   const r = rotInfo(); if (!r) return '';
-  const {s, next, target} = r, d = s.days[next], today = dayKey(Date.now()), wk0 = addDays(weekKey(today), -21), byDay = {};
+  const {s, next, target} = r, d = s.days[next], today = dayKey(Date.now()), sun = new Date(today), wk0 = addDays(today, -sun.getDay() - 21), byDay = {};   // weeks run Sun → Sat
   for (const w of state.workouts){ const k = dayKey(w.date); if (k < wk0) break; (byDay[k] = byDay[k] || []).push(w); }
-  let cal = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<span class="h">${x}</span>`).join('');
+  let cal = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(x => `<span class="h">${x}</span>`).join('');
   for (let i = 0; i < 28; i++){ const k = addDays(wk0, i), ws = byDay[k] || [], dn = new Date(k).getDate();
     const w = ws.find(x => rotDayOf(x, s) >= 0) || ws[0], di = w ? rotDayOf(w, s) : -1, t = k === today ? ' t' : '';
     if (w) cal += `<span class="c w${t}" style="--c:${di >= 0 ? ROT_C[di % ROT_C.length] : 'var(--mute)'}"><i>${dn}</i>${esc((w.name || 'Workout').split(/\s+/)[0].slice(0, 6))}${ws.length > 1 ? '+' : ''}</span>`;
