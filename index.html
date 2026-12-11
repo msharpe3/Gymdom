@@ -609,12 +609,12 @@ body.gated{overflow:hidden}
 <div id="toast"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
-<script src="exercises.js?v=2026.12.03.2"></script>
+<script src="exercises.js?v=2026.12.10.1"></script>
 <script>
 /* ============ VERSION ============
    Bump APP_VERSION and version.json together on every release. The app checks version.json
    (bypassing the cache) on launch and whenever it comes back to the foreground, and offers to reload. */
-const APP_VERSION = '2026.12.03.2';
+const APP_VERSION = '2026.12.10.1';
 /* ============ CONFIG ============
    Paste your Firebase web config here to turn on cross-device sync (same setup as The Archive).
    Set it to null to keep everything on this device only. */
@@ -5368,7 +5368,10 @@ const ACT = {
   wuDone: d => { const e = state.active.entries[+d.i], j = +d.j; e.wu = e.wu || []; e.wu = e.wu.includes(j) ? e.wu.filter(x => x !== j) : [...e.wu, j]; if (navigator.vibrate) navigator.vibrate(10);
     if (e.wu.length >= warmupSets(e).length) ui.wuOpen = null; save(); render(); },
   addSet: d => { const e = state.active.entries[+d.i], l = e.sets[e.sets.length-1]; e.sets.push({w:l ? l.w : '', r:''}); save(); render(); },
-  rmSet: d => { state.active.entries[+d.i].sets.splice(+d.s, 1); save(); render(); },
+  rmSet: async d => { const e = state.active.entries[+d.i], st = e && e.sets[+d.s]; if (!st) return;
+    // a set with anything typed in asks first, so a stray tap can't wipe it
+    if ((String(st.w ?? '').trim() !== '' || String(st.r ?? '').trim() !== '') && !await confirmBox(`Remove set ${+d.s + 1}${st.w !== '' && st.w != null || st.r !== '' && st.r != null ? ` (${st.w || 0} lb × ${st.r || 0})` : ''}?`, 'Remove')) return;
+    e.sets.splice(+d.s, 1); save(); render(); },
   restStart: () => startRest(),
   pauseW: () => { const a = state.active; if (!a) return; const now = Date.now();
     if (a.paused){ a.pausedMs = (a.pausedMs || 0) + (now - a.paused); if (a.rest && a.rest.left != null){ a.rest.end = now + a.rest.left; delete a.rest.left; } delete a.paused; toast('Workout resumed'); }
