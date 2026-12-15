@@ -609,12 +609,12 @@ body.gated{overflow:hidden}
 <div id="toast"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
-<script src="exercises.js?v=2026.12.10.1"></script>
+<script src="exercises.js?v=2026.12.14.1"></script>
 <script>
 /* ============ VERSION ============
    Bump APP_VERSION and version.json together on every release. The app checks version.json
    (bypassing the cache) on launch and whenever it comes back to the foreground, and offers to reload. */
-const APP_VERSION = '2026.12.10.1';
+const APP_VERSION = '2026.12.14.1';
 /* ============ CONFIG ============
    Paste your Firebase web config here to turn on cross-device sync (same setup as The Archive).
    Set it to null to keep everything on this device only. */
@@ -4136,6 +4136,7 @@ const advIdx = se => dnum(dkey(Date.now())) - dnum(se.start);           // 0 on 
 // Which doors your workouts have earned: the door for that date, plus one earlier door you missed
 function advEarned(se){
   const n = se.doors.length, s0 = dnum(se.start), got = new Set();
+  if (advIdx(se) >= n - 1) return new Set(se.doors.keys());   // the last door's day (Christmas) and after: every door can be opened, workout or not
   const days = [...new Set(state.workouts.map(w => dkey(w.date)).filter(k => k >= se.start && k <= se.end))].map(dnum).sort((a, b) => a - b);
   for (const d of days){ const i = d - s0; if (i < n) got.add(i);
     for (let j = 0; j < Math.min(i, n); j++) if (!got.has(j)){ got.add(j); break; } }
@@ -4171,6 +4172,7 @@ function adventCal(se){
 function advNote(se){
   const r = advReady(se), t = advIdx(se), n = se.doors.length, op = opened(se);
   if (op.length >= n) return `All ${n} doors opened 🎉 ${se.done || ''}`;
+  if (r.length && t >= n - 1) return `🎄 It's the last day: every door is open to you. Tap to open ${r.length === 1 ? 'it' : `all ${r.length}`}`;
   if (r.length) return `🎁 ${r.length === 1 ? `Door ${r[0] + 1} is` : `${r.length} doors are`} ready. Tap to open`;
   if (t < 0) return 'Opens December 1';
   const worked = state.workouts.some(w => dkey(w.date) === dkey(Date.now()));
@@ -4253,7 +4255,7 @@ function openAdvent(se, keep){
   const op = opened(se), t = muscleTotals(), y = keep ? $('#sheet').scrollTop : 0, last = ui.advLast && ui.advLast.se === se.id ? ui.advLast : null;
   const L = last && doorInfo(doorAt(se, last.i));
   openSheet(`<div class="row between"><h2 style="margin:0">🎄 ${se.name} Advent</h2><button class="icon-btn" data-act="closeSheet">✕</button></div>
-    <small class="mute">Every door has a date. Work out that day to open it, and each workout also opens one door you missed. Tap a glowing door to open it. Catch up until ${shortDate(se.end)}.</small>
+    <small class="mute">Every door has a date. Work out that day to open it, and each workout also opens one door you missed. Tap a glowing door to open it. On the last door's day (${shortDate(dkey(new Date(se.start + 'T12:00').getTime() + (se.doors.length - 1) * 864e5))}) every door opens, no workout needed. Catch up until ${shortDate(se.end)}.</small>
     <div class="season-count" style="--se:${se.color}"><b>${op.length}/${se.doors.length}</b><span>doors opened</span></div>
     <p class="adv-note">${advNote(se)}</p>
     ${adventCal(se)}
