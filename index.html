@@ -609,12 +609,12 @@ body.gated{overflow:hidden}
 <div id="toast"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
-<script src="exercises.js?v=2026.12.14.1"></script>
+<script src="exercises.js?v=2026.12.27.1"></script>
 <script>
 /* ============ VERSION ============
    Bump APP_VERSION and version.json together on every release. The app checks version.json
    (bypassing the cache) on launch and whenever it comes back to the foreground, and offers to reload. */
-const APP_VERSION = '2026.12.14.1';
+const APP_VERSION = '2026.12.27.1';
 /* ============ CONFIG ============
    Paste your Firebase web config here to turn on cross-device sync (same setup as The Archive).
    Set it to null to keep everything on this device only. */
@@ -5709,6 +5709,19 @@ document.addEventListener('keydown', e => {
   else if (e.target.id === 'nlName'){ e.preventDefault(); const b = $('[data-act="nlSaveList"]'); if (b) b.click(); }
 });
 document.addEventListener('focusout', e => { const t = e.target; if (t.classList && t.classList.contains('nl-edit') && !t.dataset.done && ui.nlEdit === t.dataset.id){ t.dataset.done = 1; nlCommit(t.dataset.id, t.value); } });
+// iOS "Shake to Undo": once you stop typing (or leave the box), wipe that box's typing history so a shake has nothing to undo
+const UNDO_TYPES = /^(text|number|search|tel|url|email|password)$/;
+function clearUndo(t){
+  if (!t || !(t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && UNDO_TYPES.test(t.type)))) return;
+  const v = t.value; if (v === '' || (t.validity && t.validity.badInput)) return;   // half-typed numbers ("12.") are left alone
+  let a = null, b = null; try { a = t.selectionStart; b = t.selectionEnd; } catch (_){}
+  t.value = ''; t.value = v;   // a value set by script starts a fresh undo history
+  if (a != null && document.activeElement === t) try { t.setSelectionRange(a, b); } catch (_){}
+}
+let undoT = 0;
+document.addEventListener('input', e => { clearTimeout(undoT); if (e.isComposing) return; const t = e.target; undoT = setTimeout(() => clearUndo(t), 1200); });
+document.addEventListener('focusout', e => { clearTimeout(undoT); clearUndo(e.target); });
+document.addEventListener('beforeinput', e => { if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') e.preventDefault(); });   // if the popup still shows, "Undo" does nothing
 document.addEventListener('change', e => { const t = e.target;
   if (t.id === 'plStart' && ui.pl){ const v = +t.value; if (t.value !== '' && v >= 0){ ui.pl.start = v; plRemember(); renderPlates(); } return; } if (t.id === 'scanFile' && t.files[0]) scanPhoto(t.files[0]); else if ((t.id === 'labelFile' || t.id === 'labelFile2') && t.files[0]) readLabel(t.files[0]); else if (t.id === 'amtU' && ui.amt){ ui.amt.unit = t.value; amtPreview(); } });
 $('#importFile').addEventListener('change', async e => {
