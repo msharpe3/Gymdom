@@ -4863,14 +4863,14 @@ function renderBody(){
     <div style="flex:1;min-width:0"><div class="row between"><h3 style="margin:0">${esc(state.profile.name || 'Lifter')}</h3><span class="title-tag eq" data-act="armory">${esc(myTitle(pl))}</span></div>
     <div class="bar" style="margin:8px 0 6px"><i style="width:${pct}%"></i></div>
     <div class="row between gap"><small class="mute">${fmt(total)} XP · ${fmt(nxt-total)} to Lv ${pl+1}</small><button class="btn ghost xs armory-btn" data-act="armory">⚔️ Armory</button></div></div></div>
-    <div class="stats"><div class="stat"><b>${state.workouts.length}</b><small>Workouts</small></div><div class="stat"><b>${week}</b><small>Last 7 days</small></div><div class="stat"><b>${weekStreak()}🔥</b><small>Week streak</small></div></div>` + goalCard();
+    <div class="stats"><div class="stat"><b>${state.workouts.length}</b><small>Workouts</small></div><div class="stat"><b>${week}</b><small>Last 7 days</small></div><div class="stat"><b>${weekStreak()}🔥</b><small>Week streak</small></div></div>`;
   const recMode = ui.mapMode === 'rec', rec = recMode ? recovery() : null;
   h += `<div class="card"><div class="row between"><h3 style="margin:0">Muscle Map</h3><div class="map-seg"><button class="${recMode ? '' : 'on'}" data-act="mapMode" data-v="rank">Ranks</button><button class="${recMode ? 'on' : ''}" data-act="mapMode" data-v="rec">Recovery</button></div></div>
     <div class="cz-wrap">${bodySVG(recMode ? m => recState(rec[m].pct)[2] : m => { const c = rankOf(lvl(t[m]))[2]; return t[m] > 0 ? [c, decayOf(hit[m]).op] : c; }, {tap:true, skin:equippedSkin()})}<button class="cz-open" data-act="charZoom" data-v="me" aria-label="Zoom in on character">⤢</button></div>
     <div class="legend">${recMode ? REC_ST.map(r => `<span><i style="background:${r[2]}"></i>${r[1]}</span>`).join('') : RANKS.map(r => `<span><i style="background:${r[2]}"></i>${r[1]}</span>`).join('')}</div>
     <p class="mute" style="font-size:11px;text-align:center;margin:6px 0 0">${recMode ? 'Based on the sets you did in the last few days · tap a muscle' : 'Faded = not trained in 7+ days · tap a muscle'}</p>
     <button class="btn ghost block" style="margin-top:10px" data-act="trainToday">🎯 What should I train today?</button></div>`;
-  h += bwCard();
+  h += goalCard() + bwCard();
   return h;
 }
 function renderProgress(){
