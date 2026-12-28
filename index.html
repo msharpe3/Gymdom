@@ -350,6 +350,22 @@ svg.body .aura.flame,svg.body .aura.ghostfire{animation:flick .5s ease-in-out in
 .coach-card svg{width:30px;height:30px;flex:none;fill:none;stroke:var(--teal);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .coach-card span{flex:1;display:flex;flex-direction:column;gap:2px}.coach-card small{color:var(--mute);font-size:12px}.coach-card i{font-style:normal;font-size:22px;color:var(--mute)}
 .kick{font:700 10px 'Chakra Petch';letter-spacing:.2em;color:var(--teal)}
+.goal-card .g-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.goal-card .g-num{font:700 28px 'Chakra Petch';line-height:1}.goal-card .g-num small{font:500 13px Inter;color:var(--mute);margin-left:4px}
+.g-fz{font:600 12px Inter;color:#9fd8ff;background:color-mix(in srgb,#9fd8ff 14%,var(--panel2));border-radius:99px;padding:4px 9px;white-space:nowrap}.g-fz.none{color:var(--mute);background:var(--panel2)}
+.g-days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0 8px;text-align:center}
+.g-days span{display:flex;flex-direction:column;align-items:center;gap:4px}.g-days small{font:600 10px Inter;color:var(--mute)}.g-days .t small{color:var(--text)}
+.g-days i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px Inter;font-style:normal;background:var(--panel2);color:var(--mute);border:2px solid transparent}
+.g-days .plan i{border-color:var(--teal);background:transparent}.g-days .did i{background:var(--teal);color:#06231f}.g-days .miss i{border-color:color-mix(in srgb,var(--red) 70%,transparent);color:var(--red);background:transparent}
+.g-days .t i{box-shadow:0 0 0 2px var(--bg),0 0 0 4px color-mix(in srgb,var(--gold) 70%,transparent)}.g-days .past.rest i{opacity:.45}
+.g-msg{font-size:13px;margin-top:8px}.g-msg.ok{color:var(--teal);font-weight:600}.g-msg.warn{color:var(--gold)}
+.goal-set{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer}.goal-set span{flex:1;display:flex;flex-direction:column;gap:3px}.goal-set small{color:var(--mute);font-size:12px}.goal-set i{font-style:normal;font-size:22px;color:var(--mute)}
+.g-pick{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}.g-pick .chip{padding:10px 0;text-align:center}
+.min-opt{margin-top:10px}.min-tag{font:700 10px 'Chakra Petch';letter-spacing:.12em;color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+.min-live{font-size:12px;color:var(--gold);margin:-2px 0 8px}
+.ct-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.ct-row:first-of-type{border-top:0}
+.ct-num{min-width:58px;text-align:center}.ct-num b{display:block;font:700 30px 'Chakra Petch';line-height:1;color:var(--gold)}.ct-num small{font-size:10px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.ct-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.ct-info b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ct-info small{color:var(--mute);font-size:12px}.ct-info .bar{height:6px}
+.ct-ms{color:var(--gold)!important;font-weight:600}
 .rot-card{margin:0 0 16px}.rot-in{margin-top:4px;padding-top:12px}.rot-card .rot-next{font:700 26px 'Chakra Petch';color:var(--c);line-height:1.1}
 .rot-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;text-align:center}
 .rot-cal .h{font:600 10px Inter;color:var(--mute);letter-spacing:.04em;padding-bottom:2px}
@@ -609,12 +625,12 @@ body.gated{overflow:hidden}
 <div id="toast"></div>
 <input type="file" id="importFile" accept="application/json" hidden>
 
-<script src="exercises.js?v=2026.12.27.1"></script>
+<script src="exercises.js?v=2026.12.27.2"></script>
 <script>
 /* ============ VERSION ============
    Bump APP_VERSION and version.json together on every release. The app checks version.json
    (bypassing the cache) on launch and whenever it comes back to the foreground, and offers to reload. */
-const APP_VERSION = '2026.12.27.1';
+const APP_VERSION = '2026.12.27.2';
 /* ============ CONFIG ============
    Paste your Firebase web config here to turn on cross-device sync (same setup as The Archive).
    Set it to null to keep everything on this device only. */
@@ -1505,6 +1521,8 @@ function migrate(s){
   if (!s.habits.tasks) s.habits.tasks = HABIT_DEFAULT.map(id => { const p = HABIT_PRESETS.find(x => x[0] === id); return {id, i:p[1], n:p[2], g:presetSec(id)}; });
   s.habits.tasks.forEach(t => { if (!t.i){ const p = HABIT_PRESETS.find(x => x[0] === t.id); t.i = p ? p[1] : EMOJI_ICON[t.e] || 'star'; } delete t.e; if (!t.g) t.g = t.id.startsWith('p:') ? presetSec(t.id) : 'anytime'; });
   s.restSec = s.restSec || 90;
+  s.counters = s.counters || [];
+  if (s.goal){ s.goal.days = s.goal.days || []; s.goal.hist = s.goal.hist || []; }
   if (!s.notes || !s.notes.lists || !s.notes.lists.length) s.notes = {lists:[{id:'groc', name:'Groceries', items:[]}, {id:'notes', name:'Notes', items:[]}], cur:'groc'};
   s.prep = s.prep || {}; s.prep.opts = s.prep.opts || {days:5, meals:['l', 'd'], skip:[]};
   s.prep.calc = s.prep.calc || {rows:[{ing:'chicken_breast', amt:'3', unit:'lb'}, {ing:'white_rice', amt:'2', unit:'cup'}, {ing:'broccoli', amt:'2', unit:'lb'}, {ing:'olive_oil', amt:'2', unit:'tbsp'}], n:null, size:'l'};
@@ -1545,13 +1563,29 @@ function muscleTotals(){
 const sumObj = o => Object.values(o).reduce((a,b) => a+b, 0);
 const playerLvl = total => Math.floor(Math.sqrt(total / 1000));
 function weekKey(ts){ const d = new Date(ts); d.setHours(0,0,0,0); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return d.getTime(); }
-function weekStreak(){
-  const weeks = new Set(state.workouts.map(w => weekKey(w.date)));
-  let k = weekKey(Date.now()), n = 0;
-  if (!weeks.has(k)) k -= 7*864e5;
-  while (weeks.has(k)) { n++; k = weekKey(k - 3*864e5); }
-  return n;
+/* ---- Weekly goal + streak freezes ----
+   state.goal = {n, days:[0-6 Sun-based plan days], hist:[{since:weekKey, n}]}. n 0 = no goal (any workout keeps the week).
+   With a goal, a week counts when you hit it, and each hit earns a freeze (hold up to FZ_MAX).
+   A missed week uses a freeze if you have one, so the streak survives (it just doesn't grow). The week a goal is set or changed only needs 1 workout. */
+const FZ_MAX = 2;
+const goalOn = () => !!(state.goal && state.goal.n);
+function goalNFor(k){ let n = 0; for (const x of (state.goal && state.goal.hist) || []) if (x.since <= k) n = x.n; return n; }
+let streakMemo = ['', null];
+function streakInfo(){
+  const cur = weekKey(Date.now()), hist = (state.goal && state.goal.hist) || [], key = state.workouts.length + '|' + (state.workouts[0] || {}).date + '|' + cur + '|' + JSON.stringify(hist);
+  if (streakMemo[0] === key) return streakMemo[1];
+  const per = {}; for (const w of state.workouts){ const k = weekKey(w.date); per[k] = (per[k] || 0) + 1; }
+  const ks = Object.keys(per).map(Number); let run = 0, fz = 0, earned = false; const froze = [];
+  for (let k = ks.length ? Math.min(cur, ...ks) : cur; k <= cur; k = weekKey(k + 10 * DAY)){
+    const n = goalNFor(k), c = per[k] || 0, grace = hist.some(x => x.since === k), hit = c >= (n && !grace ? n : 1), goal = n && c >= n;
+    if (k === cur){ if (hit) run++; if (goal){ earned = fz < FZ_MAX; fz = Math.min(FZ_MAX, fz + 1); } break; }
+    if (hit){ run++; if (goal) fz = Math.min(FZ_MAX, fz + 1); }
+    else if (n && fz > 0){ fz--; froze.push(k); }
+    else run = 0;
+  }
+  return (streakMemo = [key, {run, fz, earned, froze}])[1];
 }
+const weekStreak = () => streakInfo().run;
 // Boot camp: longest run ever of back-to-back weeks with 3+ workouts (never goes down)
 let bootMemo = [-1, 0];
 function bootBest(){
@@ -4433,6 +4467,7 @@ function renderHabits(){
     : `<p class="mute" style="margin:10px 0 4px;text-align:center">${all.length ? 'Nothing scheduled for this day 🌤️' : 'No tasks yet — tap Edit tasks to pick some.'}</p>`;
   h += `</div>${act.length && done === act.length && !future ? `<div class="h-alldone">🌱 All done for ${isToday ? 'today' : 'the day'}!</div>` : tasks.length && !act.length ? `<div class="h-alldone skip">😌 Everything skipped — your streak is safe</div>` : ''}</div>`;
   if (pg) h = h.slice(0, mark) + notesCard();
+  h += counterCard();
   // Week
   const days = []; for (let i = 6; i >= 0; i--){ const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); days.push(d); }
   h += `<div class="card"><h3>This week</h3><div class="h-week">${days.map((d, i) => { const k = dkey(d), n = habitDay(k).length, most = Math.max(1, dueActive(k).length);
@@ -4745,6 +4780,80 @@ function render(){
   if (ui.tab === 'progress') wireEventSlider();
 }
 
+/* ---- Weekly goal card (Body tab) ---- */
+function goalCard(){
+  if (!goalOn()) return `<button class="card goal-set" data-act="goalOpen"><span><span class="kick">🎯 WEEKLY GOAL</span><b>Set a weekly goal</b><small>Pick how many days a week and which days you plan to train. Every week you hit it earns a ❄️ streak freeze.</small></span><i>›</i></button>`;
+  const g = state.goal, wk = weekKey(Date.now()), today = dayKey(Date.now()), n = goalNFor(wk) || g.n, si = streakInfo(), byDay = {};
+  for (const w of state.workouts){ if (w.date < wk) break; const k = dayKey(w.date); byDay[k] = (byDay[k] || 0) + 1; }
+  const done = Object.values(byDay).reduce((a, b) => a + b, 0), missed = [];
+  let cells = '', nextPlan = null, open = 0;
+  for (let i = 0; i < 7; i++){ const k = addDays(wk, i), wd = new Date(k).getDay(), plan = g.days.includes(wd), did = byDay[k], past = k < today;
+    if (plan && past && !did) missed.push(wd);
+    if (k >= today && !(k === today && did)){ open++; if (plan && nextPlan == null) nextPlan = k; }
+    cells += `<span class="${did ? 'did' : plan && past ? 'miss' : plan ? 'plan' : 'rest'}${past ? ' past' : ''}${k === today ? ' t' : ''}"><small>${'MTWTFSS'[i]}</small><i>${did ? (did > 1 ? did : '✓') : plan && past ? '✕' : ''}</i></span>`; }
+  const left = Math.max(0, n - done), doneToday = !!byDay[today];
+  let msg, cls = '';
+  if (!left){ cls = 'ok'; msg = `✅ Goal hit! ${si.earned ? '+1 ❄️ freeze earned' : `Freezes are full (${FZ_MAX}/${FZ_MAX})`}`; }
+  else if (left > open){ cls = 'warn'; msg = si.fz ? `Not enough days left to hit ${n} this week. A ❄️ freeze will cover it, so your streak stays alive.` : `Not enough days left to hit ${n} this week. Get in what you can. Next week starts fresh.`; }
+  else { msg = `${left} more to hit your goal` + (nextPlan != null ? ` · next plan day: ${nextPlan === today ? 'today' : WDAY[new Date(nextPlan).getDay()]}` : '') + (missed.length ? `<br><small class="mute">Missed ${missed.map(x => WDAY[x]).join(', ')}? Make it up any day this week.</small>` : ''); }
+  const nudge = !doneToday && left && !state.active && (g.days.includes(new Date(today).getDay()) || left >= open);
+  return `<div class="card goal-card"><div class="g-top"><span class="kick">🎯 WEEKLY GOAL</span><span class="row gap" style="align-items:center"><span class="g-fz${si.fz ? '' : ' none'}">❄️ ${si.fz}/${FZ_MAX}</span><button class="btn ghost xs" data-act="goalOpen">Edit</button></span></div>
+    <div class="g-num" style="margin-top:8px">${Math.min(done, n)}/${n}<small>workouts this week</small></div>
+    <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, done / n * 100)}%"></i></div>
+    <div class="g-days">${cells}</div>
+    <div class="g-msg ${cls}">${msg}</div>
+    ${nudge ? `<button class="btn ghost block sm" style="margin-top:10px" data-act="minDay">🪫 Low on time or energy? Do a bare-minimum day</button>` : ''}</div>`;
+}
+function openGoal(){
+  const e = ui.goalEd;
+  openSheet(`<div class="row between"><h2 style="margin:0">🎯 Weekly goal</h2><button class="icon-btn" data-act="closeSheet">✕</button></div>
+    <h3 style="margin:16px 0 0">Days per week</h3><div class="g-pick">${[1, 2, 3, 4, 5, 6, 7].map(x => `<button class="chip${e.n === x ? ' on' : ''}" data-act="goalN" data-v="${x}">${x}</button>`).join('')}</div>
+    <h3 style="margin:18px 0 0">Plan days <small class="mute" style="font-weight:400">(optional)</small></h3><small class="mute">The days you mean to go. Missed ones get flagged so you can make them up.</small>
+    <div class="g-pick">${[1, 2, 3, 4, 5, 6, 0].map(x => `<button class="chip${e.days.includes(x) ? ' on' : ''}" data-act="goalDay" data-v="${x}">${WDAY[x].slice(0, 3)}</button>`).join('')}</div>
+    <div class="hint" style="margin-top:16px">❄️ <b>Streak freezes:</b> every week you hit your goal earns a freeze (hold up to ${FZ_MAX}). Miss a week and one gets used for you, so your week streak survives. Bare-minimum days count too.</div>
+    <button class="btn gold block" style="margin-top:16px" data-act="goalSave">Save goal</button>
+    ${goalOn() ? `<button class="btn ghost block" style="margin-top:8px" data-act="goalOff">Turn off weekly goal</button>` : ''}`);
+}
+function goalSet(n){
+  const wk = weekKey(Date.now()), g = state.goal = state.goal || {n:0, days:[], hist:[]}, h = g.hist, last = h[h.length - 1];
+  g.n = n; if (last && last.since === wk) last.n = n; else if (!last || last.n !== n) h.push({since:wk, n});
+}
+/* ---- Bare-minimum day: a short fallback workout that still counts ---- */
+const MIN_BW = [['pushup', '8–12'], ['air_squat', '15'], ['bridge', '12'], ['plank', '30 sec']];
+function openMinDay(){
+  const r = rotInfo(), d = r && r.s.days[r.next];
+  openSheet(`<div class="row between"><h2 style="margin:0">🪫 Bare-minimum day</h2><button class="icon-btn" data-act="closeSheet">✕</button></div>
+    <p class="mute" style="margin:8px 0 0">Short on time or energy? Do 15 minutes instead of skipping. It counts as a workout for your weekly goal and streak. Showing up is the habit.</p>
+    ${d && d.items.length ? `<div class="card min-opt"><b style="font-size:16px">${esc(d.name)}, cut down</b><br><small class="mute">${esc(d.items.slice(0, 3).map(it => (EX[it.ex] || {}).name).filter(Boolean).join(', '))} · 2 sets each</small>
+      <button class="btn gold block" style="margin-top:10px" data-act="minStart" data-v="rot">Start light ${esc(d.name)}</button></div>` : ''}
+    <div class="card min-opt"><b style="font-size:16px">Quick full-body</b><br><small class="mute">Push-ups, squats, glute bridges, plank · 2 rounds · no equipment</small>
+      <button class="btn ${d && d.items.length ? 'ghost' : 'gold'} block" style="margin-top:10px" data-act="minStart" data-v="bw">Start quick full-body</button></div>`);
+}
+/* ---- Day counters (Habits tab): days since you started something, with reset + best ---- */
+const CT_MS = [1, 3, 7, 14, 21, 30, 45, 60, 90, 120, 180, 270, 365, 500, 730, 1000, 1500, 2000];
+const ctDays = c => Math.max(0, dnum(todayKey()) - dnum(c.start));
+function counterCard(){
+  const L = state.counters;
+  return `<div class="card"><div class="row between"><h3 style="margin:0">⏳ Day counters</h3><button class="btn ghost xs" data-act="ctOpen">+ New</button></div>
+    ${L.length ? L.map(c => { const d = ctDays(c), best = Math.max(c.best || 0, d), nx = CT_MS.find(x => x > d), pv = [...CT_MS].reverse().find(x => x <= d) || 0, hit = CT_MS.includes(d) && d > 0;
+      return `<div class="ct-row" data-act="ctOpen" data-id="${c.id}"><div class="ct-num"><b>${d}</b><small>day${d === 1 ? '' : 's'}</small></div>
+        <div class="ct-info"><b>${esc(c.name)}</b><small>Since ${shortDate(c.start)}${best > d ? ` · Best ${best}` : d ? ' · Your best yet' : ''}</small>
+        ${nx ? `<div class="bar"><i style="width:${(d - pv) / (nx - pv) * 100}%"></i></div><small${hit ? ' class="ct-ms"' : ''}>${hit ? `🎉 ${d}-day mark! ` : ''}${nx - d} more to the ${nx}-day mark</small>` : `<small class="ct-ms">👑 ${d} days. Legendary.</small>`}</div>
+        <button class="btn ghost xs" data-act="ctReset" data-id="${c.id}">Reset</button></div>`; }).join('')
+    : `<p class="mute" style="margin:10px 0 2px;font-size:13px">Count the days since anything: no soda, no vaping, no fast food, days since your last cheat meal. Tap <b>+ New</b> to make one.</p>`}</div>`;
+}
+function openCounter(id){
+  const c = state.counters.find(x => x.id === id), tk = todayKey();
+  openSheet(`<div class="row between"><h2 style="margin:0">${c ? 'Edit counter' : 'New counter'}</h2><button class="icon-btn" data-act="closeSheet">✕</button></div>
+    <label class="mute" style="display:block;margin-top:14px;font-size:13px">What are you counting?</label><input id="ctName" maxlength="40" placeholder="e.g. No soda" value="${c ? esc(c.name) : ''}">
+    <label class="mute" style="display:block;margin-top:12px;font-size:13px">Counting since</label><input id="ctStart" type="date" max="${tk}" value="${c ? c.start : tk}">
+    <small class="mute">Already going? Pick the day you started.</small>
+    ${c ? `<div class="stats" style="margin-top:14px"><div class="stat"><b>${ctDays(c)}</b><small>Now</small></div><div class="stat"><b>${Math.max(c.best || 0, ctDays(c))}</b><small>Best</small></div><div class="stat"><b>${c.resets || 0}</b><small>Resets</small></div></div>` : ''}
+    <button class="btn gold block" style="margin-top:16px" data-act="ctSave" data-id="${c ? c.id : ''}">${c ? 'Save' : 'Start counting'}</button>
+    ${c ? `<button class="btn ghost block" style="margin-top:8px" data-act="ctDel" data-id="${c.id}">Delete counter</button>` : ''}`);
+  if (!c) setTimeout(() => { const i = $('#ctName'); if (i) i.focus(); }, 250);
+}
+
 /* ============ BODY VIEW ============ */
 function renderBody(){
   const t = muscleTotals(), total = sumObj(t) + state.bonusXP, pl = playerLvl(total), hit = lastHit();
@@ -4754,7 +4863,7 @@ function renderBody(){
     <div style="flex:1;min-width:0"><div class="row between"><h3 style="margin:0">${esc(state.profile.name || 'Lifter')}</h3><span class="title-tag eq" data-act="armory">${esc(myTitle(pl))}</span></div>
     <div class="bar" style="margin:8px 0 6px"><i style="width:${pct}%"></i></div>
     <div class="row between gap"><small class="mute">${fmt(total)} XP · ${fmt(nxt-total)} to Lv ${pl+1}</small><button class="btn ghost xs armory-btn" data-act="armory">⚔️ Armory</button></div></div></div>
-    <div class="stats"><div class="stat"><b>${state.workouts.length}</b><small>Workouts</small></div><div class="stat"><b>${week}</b><small>Last 7 days</small></div><div class="stat"><b>${weekStreak()}🔥</b><small>Week streak</small></div></div>`;
+    <div class="stats"><div class="stat"><b>${state.workouts.length}</b><small>Workouts</small></div><div class="stat"><b>${week}</b><small>Last 7 days</small></div><div class="stat"><b>${weekStreak()}🔥</b><small>Week streak</small></div></div>` + goalCard();
   const recMode = ui.mapMode === 'rec', rec = recMode ? recovery() : null;
   h += `<div class="card"><div class="row between"><h3 style="margin:0">Muscle Map</h3><div class="map-seg"><button class="${recMode ? '' : 'on'}" data-act="mapMode" data-v="rank">Ranks</button><button class="${recMode ? 'on' : ''}" data-act="mapMode" data-v="rec">Recovery</button></div></div>
     <div class="cz-wrap">${bodySVG(recMode ? m => recState(rec[m].pct)[2] : m => { const c = rankOf(lvl(t[m]))[2]; return t[m] > 0 ? [c, decayOf(hit[m]).op] : c; }, {tap:true, skin:equippedSkin()})}<button class="cz-open" data-act="charZoom" data-v="me" aria-label="Zoom in on character">⤢</button></div>
@@ -4780,7 +4889,7 @@ function renderProgress(){
   const show = [...got, ...ACH.filter(a => !state.achievements[a[0]])].slice(0, 6);
   h += `<div class="card" data-act="trophies" style="cursor:pointer"><div class="row between"><h3 style="margin:0">Trophy Room</h3><small class="mute">${got.length}/${ACH.length} ▸</small></div>
     <div class="trow">${show.map(a => `<span class="${state.achievements[a[0]] ? '' : 'locked'}">${a[1]}</span>`).join('')}</div></div>`;
-  if (state.workouts.length) h += `<div class="card"><h3>Recent Workouts</h3>${state.workouts.slice(0,6).map(w => `<div class="wrow" data-act="viewWorkout" data-id="${w.id}"><div><b>${esc(w.name)}</b>${w.prs && w.prs.length ? ' 🏆' : ''}<br><small class="mute">${dstr(w.date)} · ${wTime(w)} · ${w.entries.reduce((a,e)=>a+e.sets.length,0)} sets</small></div><span class="xp">+${fmt(sumObj(w.xp))} XP</span></div>`).join('')}</div>`;
+  if (state.workouts.length) h += `<div class="card"><h3>Recent Workouts</h3>${state.workouts.slice(0,6).map(w => `<div class="wrow" data-act="viewWorkout" data-id="${w.id}"><div><b>${esc(w.name)}</b>${w.min ? '<span class="min-tag">MIN</span>' : ''}${w.prs && w.prs.length ? ' 🏆' : ''}<br><small class="mute">${dstr(w.date)} · ${wTime(w)} · ${w.entries.reduce((a,e)=>a+e.sets.length,0)} sets</small></div><span class="xp">+${fmt(sumObj(w.xp))} XP</span></div>`).join('')}</div>`;
   if (!state.workouts.length) h += `<div class="card empty"><p class="mute" style="margin:0">Finish a workout to start filling this in.</p></div>`;
   return h;
 }
@@ -4810,10 +4919,10 @@ function muscleInfo(m){
 function renderTrain(){
   const a = state.active;
   if (ui.edit) return renderSplits();
-  if (!a) return `<h2>Train</h2><button class="btn gold block" data-act="startEmpty" style="margin-bottom:12px">+ Start empty workout</button>
+  if (!a) return `<h2>Train</h2><button class="btn gold block" data-act="startEmpty" style="margin-bottom:8px">+ Start empty workout</button><button class="btn ghost block" data-act="minDay" style="margin-bottom:12px">🪫 Bare-minimum day · 15 min</button>
     <button class="card coach-card" data-act="tab" data-tab="coach"><svg viewBox="0 0 24 24"><path d="M3 14a6 6 0 0 0 12 0v-2h6V8H9a6 6 0 0 0-6 6Z"/><circle cx="9" cy="14" r="2"/><path d="M5.5 9.5 3.5 6.5"/><circle cx="3" cy="5.5" r="1.2"/></svg><span><b>Coach</b><small>Build a split from your goal, schedule and equipment</small></span><i>›</i></button>` + (ui.edit ? '' : rotCard()) + renderSplits();
   const pz = !!a.paused;
-  let h = `<div class="card live${pz ? ' paused' : ''}"><div class="row between" style="margin-bottom:10px">${pz ? '<span class="pz-tag">❚❚ PAUSED</span>' : '<span class="pulse">● LIVE</span>'}<span class="row gap" style="align-items:center">${pz ? '' : '<button class="btn ghost xs" data-act="restStart">⏱ Rest</button>'}<button class="btn ${pz ? 'gold' : 'ghost'} xs" data-act="pauseW">${pz ? '▶ Resume' : '❚❚ Pause'}</button><span id="elapsed">${mmss(workoutSecs(a))}</span></span></div><input id="wname" value="${esc(a.name)}" placeholder="Workout name"></div>`;
+  let h = `<div class="card live${pz ? ' paused' : ''}"><div class="row between" style="margin-bottom:10px">${pz ? '<span class="pz-tag">❚❚ PAUSED</span>' : '<span class="pulse">● LIVE</span>'}<span class="row gap" style="align-items:center">${pz ? '' : '<button class="btn ghost xs" data-act="restStart">⏱ Rest</button>'}<button class="btn ${pz ? 'gold' : 'ghost'} xs" data-act="pauseW">${pz ? '▶ Resume' : '❚❚ Pause'}</button><span id="elapsed">${mmss(workoutSecs(a))}</span></span></div>${a.min ? '<div class="min-live">🪫 Bare-minimum day · aim for about 15 minutes, then hit Finish. It all counts.</div>' : ''}<input id="wname" value="${esc(a.name)}" placeholder="Workout name"></div>`;
   h += bountyCard(true);
   const ssl = ssLabels(a.entries);
   a.entries.forEach((e, i) => {
@@ -4842,7 +4951,7 @@ async function finishWorkout(){
   const entries = a.entries.map(e => ({ex:e.ex, ss:!!e.ss, sets:e.sets.filter(s => +s.r > 0).map(s => ({w:+s.w||0, r:+s.r}))})).filter(e => e.sets.length);
   if (!entries.length) return toast('Log reps on at least one set first');
   const now = Date.now(), before = muscleTotals(), hitB = lastHit(), plB = playerLvl(sumObj(before) + state.bonusXP), bootB = bootBest();
-  const w = {id:uid(), name:a.name || 'Workout', date:now, dur:workoutSecs(a) * 1000, entries, ...(a.sp ? {sp:a.sp} : {})};
+  const w = {id:uid(), name:a.name || 'Workout', date:now, dur:workoutSecs(a) * 1000, entries, ...(a.sp ? {sp:a.sp} : {}), ...(a.min ? {min:1} : {})};
   w.xp = workoutXP(w);
   // Comeback bonus: +50% XP for muscles that had gone rusty (14+ days)
   const comeback = Object.keys(w.xp).filter(m => w.xp[m] > 0 && hitB[m] && now - hitB[m] > 14*DAY);
@@ -5298,6 +5407,31 @@ const ACT = {
   exfPlay: () => { const f = ui.exf; f.play = !f.play; const el = $('.exf-play'); if (el) el.textContent = f.play ? '❚❚' : '▶'; },
   exfAddSet: () => { const e = state.active.entries[ui.exf.i], l = e.sets[e.sets.length - 1]; e.sets.push({w:l ? l.w : '', r:''}); save(); renderExf(); },
   startEmpty: () => startWorkout('Workout', []),
+  goalOpen: () => { const g = state.goal; ui.goalEd = {n:goalOn() ? g.n : 3, days:g ? [...g.days] : []}; openGoal(); },
+  goalN: d => { ui.goalEd.n = +d.v; openGoal(); },
+  goalDay: d => { const e = ui.goalEd, v = +d.v, i = e.days.indexOf(v); if (i >= 0) e.days.splice(i, 1); else e.days.push(v); if (e.days.length) e.n = e.days.length; openGoal(); },
+  goalSave: () => { const e = ui.goalEd; goalSet(e.n); state.goal.days = e.days.slice().sort(); save(); closeSheet(); render(); toast(`Goal set: ${e.n} workout${e.n === 1 ? '' : 's'} a week 🎯`); },
+  goalOff: async () => { if (!(await confirmBox('Turn off your weekly goal? Your week streak goes back to counting any week with a workout.', 'Turn off'))) return; goalSet(0); save(); render(); },
+  minDay: openMinDay,
+  minStart: async d => {
+    if (state.active && !(await confirmBox('Replace the workout in progress?', 'Replace'))) return;
+    const r = rotInfo(), day = r && r.s.days[r.next];
+    if (d.v === 'rot' && day){ closeSheet(); startWorkout(`${day.name} (bare minimum)`, day.items.filter(it => EX[it.ex]).slice(0, 3).map(it => newEntry(it.ex, 2, `2×${it.reps}`))); state.active.sp = {s:r.s.id, d:day.id}; }
+    else { closeSheet(); startWorkout('Bare minimum', MIN_BW.filter(x => EX[x[0]]).map(([id, t]) => newEntry(id, 2, `2×${t}`))); }
+    state.active.min = 1; save(); render();
+  },
+  ctOpen: d => openCounter(d.id),
+  ctSave: d => { const name = ($('#ctName').value || '').trim().slice(0, 40), tk = todayKey(); let st = $('#ctStart').value || tk; if (st > tk) st = tk;
+    if (!name){ toast('Give it a name first'); return; }
+    const c = state.counters.find(x => x.id === d.id);
+    if (c){ c.name = name; c.start = st; } else state.counters.push({id:uid(), name, start:st, best:0, resets:0});
+    save(); closeSheet(); render(); },
+  ctReset: async d => { const c = state.counters.find(x => x.id === d.id); if (!c) return; const n = ctDays(c);
+    if (!(await confirmBox(`Reset "${c.name}" to day 0? You're at ${n} day${n === 1 ? '' : 's'}.`, 'Reset'))) return;
+    c.best = Math.max(c.best || 0, n); c.start = todayKey(); c.resets = (c.resets || 0) + 1; save(); render();
+    toast(`Day 0. Your best is ${c.best} day${c.best === 1 ? '' : 's'}. Go beat it 💪`); },
+  ctDel: async d => { const c = state.counters.find(x => x.id === d.id); if (!c) return;
+    if (!(await confirmBox(`Delete "${c.name}"?`, 'Delete'))) return; state.counters = state.counters.filter(x => x !== c); save(); render(); },
   bountyReroll: () => { const b = bountyState(); if (b.roll || b.done) return; b.roll = 1; save(); render(); toast('New bounty posted'); },
   evGo: d => { const el = $('.ev-slider'); ui.evIdx = +d.v; if (el) el.scrollTo({left:+d.v * el.clientWidth, behavior:'smooth'}); },
   mapMode: d => { ui.mapMode = d.v; render(); },
